@@ -1,100 +1,91 @@
 # PayPal Payment Integrated Processing System
 
-## Project Overview
+A payment processing system built with Spring Boot microservices that integrates the PayPal Checkout (Orders v2) API. It covers the full payment lifecycle: create payment, redirect the customer to PayPal, capture after approval, and reconcile payments whose outcome is unknown.
 
-A Java and Spring Boot-based microservices project focused on integrating PayPal payment APIs and managing the end-to-end payment processing lifecycle.
-
-The system is designed around two primary services:
-
-- **Payment Processing Service:** Manages payment requests, transaction records, and payment status updates.
-- **PayPal Provider Service:** Handles communication with PayPal APIs, including authentication and order operations.
-
-This repository is a learning/reference project documenting concepts explored during my Java Developer training and internship.
+> Built during the HulkHire Tech Java Developer program, together with batchmates. (Keep or edit this line as you prefer.)
 
 ## Architecture
 
-The project architecture follows a microservices approach, separating payment processing responsibilities from external PayPal integration.
+```
+Client / Postman
+      │
+      ▼
+Payment Processing Service ──► Payment Validation Service
+      │  (Eureka lookup + circuit breaker)        [DESCRIBE: what it validates]
+      ▼
+PayPal Provider Service ──► PayPal API (OAuth, Create Order, Capture Order)
 
-### Payment Flow
-
-```text
-Create Payment
-      |
-      v
-Payment Processing Service
-      |
-      v
-Initiate Payment
-      |
-      v
-PayPal Provider Service
-      |
-      v
-PayPal Create Order API
-      |
-      v
-Customer Approval
-      |
-      v
-PayPal Capture Order API
-      |
-      v
-Payment Status Update
+Eureka Service Registry: service discovery for all services
 ```
 
-## Key Concepts
+| Service | Port | Responsibility |
+|---|---|---|
+| Eureka-Service-Registry | 8761 | Service registry, dynamic discovery |
+| Payment Processing Service | 8082 | Owns payment data and status, exposes the merchant-facing payment APIs |
+| Paypal Provider Service | 8083 | All PayPal communication: OAuth token, create order, capture order |
+| Payment Validation Service | [PORT] | [DESCRIBE: for example request validation or business rules before processing] |
 
-- PayPal Create Order, Get Order, and Capture Order API integration
-- OAuth 2.0 authentication for PayPal API communication
-- Payment lifecycle management:
-  `Created → Initiated → Pending → Approved → Success / Failed`
-- REST API development using Spring Boot
-- Database operations and transaction tracking
-- Factory and Strategy design patterns for payment status processing
-- Error handling and failure scenarios
-- Idempotency and payment reconciliation
-- Circuit Breaker pattern using Resilience4j
-- Microservice communication and service discovery
+## Payment status flow
 
-## Technology Stack
+`CREATED → INITIATED → PENDING → APPROVED → SUCCESS / FAILED`
 
-| Category | Technologies |
-|---|---|
-| Language | Java 17 |
-| Framework | Spring Boot 3.4 |
-| Backend | Spring JDBC, REST APIs |
-| Database | MySQL |
-| Build Tool | Maven |
-| Payment Gateway | PayPal REST APIs |
-| Authentication | OAuth 2.0 |
-| Microservices | Netflix Eureka |
-| Resilience | Resilience4j |
-| Containerization | Docker, Docker Compose |
-| Messaging | Apache Kafka |
-| Cloud | AWS EC2, AWS RDS, AWS Secrets Manager |
-| Logging & Monitoring | SLF4J, Logback, Grafana, Loki, Prometheus |
-| API Testing | Postman, Swagger |
+- Only the Payment Processing Service updates payment status.
+- Success and Failed are final and never change.
+- A timeout or no response from PayPal is not treated as a failure. The payment stays open and a scheduled reconciliation job checks PayPal for the real state.
+- Retries use the same request id (idempotency), so a customer is never charged twice.
 
-## Payment Status Management
+## Key design points
 
-The payment processing workflow uses six statuses:
+- **Design patterns:** Factory and Strategy for status processors, Template Method for the shared processing logic.
+- **Data access:** Spring JDBC, with Flyway versioned SQL scripts for the schema.
+- **Resilience:** circuit breaker (Resilience4j) between Processing and Provider services.
+- **Security:** PayPal OAuth 2.0 client-credentials flow, token cached and refreshed before expiry. Secrets come from environment variables, never from source code.
+- **Error handling:** global `@RestControllerAdvice` with standard error codes.
+- **Observability:** centralized logging with SLF4J/Logback (add Grafana/Loki if you used them).
 
-1. **Created** – Payment request is created.
-2. **Initiated** – Payment processing begins.
-3. **Pending** – Waiting for the external payment provider.
-4. **Approved** – Customer has approved the payment.
-5. **Success** – Payment capture is completed successfully.
-6. **Failed** – Payment processing has failed.
+## Tech stack
 
-## Learning Outcomes
+Java 17, Spring Boot, Spring Cloud (Eureka), Spring JDBC, MySQL, Flyway, Resilience4j, Docker, Docker Compose, Maven, PayPal REST API, Postman. (Add Kafka, AWS EC2/RDS/Secrets Manager, Swagger, Grafana/Loki if they are in your version.)
 
-- Understanding real-world payment processing workflows.
-- Developing REST APIs with Spring Boot.
-- Working with external payment gateway APIs.
-- Understanding microservices architecture and service communication.
-- Applying Factory and Strategy design patterns.
-- Handling API errors, timeouts, and payment failure scenarios.
-- Understanding database persistence and transaction tracking.
-- Learning Docker-based deployment and AWS infrastructure.
+## Run locally
 
+1. Create a PayPal sandbox app at developer.paypal.com and note the client id and secret.
+2. Copy `.env.example` to `.env` and fill in your values. Never commit `.env`.
+3. Start everything:
 
+```bash
+docker compose up --build
+```
+
+4. Open the Eureka dashboard at http://localhost:8761 and confirm the services are registered.
+
+## Try the flow
+
+```bash
+# 1. Create a payment
+curl -X POST http://localhost:8082/v1/payments -H "Content-Type: application/json" -d '{
+  "merchantReference": "ORDER-1001", "amount": 1.00, "currency": "USD",
+  "returnUrl": "https://example.com/return", "cancelUrl": "https://example.com/cancel" }'
+
+# 2. Initiate: returns the PayPal redirect URL; approve it with a sandbox buyer account
+
+# 3. Capture after approval
+curl -X POST http://localhost:8082/v1/payments/<transactionReference>/capture
+```
+
+(Adjust the endpoints above to match your actual APIs.)
+
+## What I worked on
+
+- [Add 3 to 5 bullets in your own words, e.g. PayPal create/capture integration, status processors, error handling, Docker setup]
+
+## Project structure
+
+```
+├── Eureka-Service-Registry
+├── Payment Processing Service
+├── Payment Validation Service
+├── Paypal Provider Service
+├── assets
+└── docker-compose.yml
+```
