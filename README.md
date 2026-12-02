@@ -2,7 +2,7 @@
 
 A payment processing system built with Spring Boot microservices that integrates the PayPal Checkout (Orders v2) API. It covers the full payment lifecycle: create payment, redirect the customer to PayPal, capture after approval, and reconcile payments whose outcome is unknown.
 
-> Built during the HulkHire Tech Java Developer program, together with batchmates. (Keep or edit this line as you prefer.)
+> Built during the HulkHire Tech Java Developer program, together with batchmates. 
 
 ## Architecture
 
@@ -11,7 +11,7 @@ Client / Postman
       │
       ▼
 Payment Processing Service ──► Payment Validation Service
-      │  (Eureka lookup + circuit breaker)        [DESCRIBE: what it validates]
+      │  (Eureka lookup + circuit breaker)        
       ▼
 PayPal Provider Service ──► PayPal API (OAuth, Create Order, Capture Order)
 
@@ -45,7 +45,7 @@ Eureka Service Registry: service discovery for all services
 
 ## Tech stack
 
-Java 17, Spring Boot, Spring Cloud (Eureka), Spring JDBC, MySQL, Flyway, Resilience4j, Docker, Docker Compose, Maven, PayPal REST API, Postman. (Add Kafka, AWS EC2/RDS/Secrets Manager, Swagger, Grafana/Loki if they are in your version.)
+Java 17, Spring Boot, Spring Cloud (Eureka), Spring JDBC, MySQL, Flyway, Resilience4j, Docker, Docker Compose, Maven, PayPal REST API, Postman.
 
 ## Run locally
 
@@ -77,7 +77,7 @@ curl -X POST http://localhost:8082/v1/payments/<transactionReference>/capture
 
 ## What I worked on
 
-- [Add 3 to 5 bullets in your own words, e.g. PayPal create/capture integration, status processors, error handling, Docker setup]
+- PayPal create/capture integration, status processors, error handling, Docker setup
 
 ## Project structure
 
