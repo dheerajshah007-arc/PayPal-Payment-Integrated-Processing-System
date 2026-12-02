@@ -97,6 +97,4 @@ The payment processing workflow uses six statuses:
 - Understanding database persistence and transaction tracking.
 - Learning Docker-based deployment and AWS infrastructure.
 
-## Important Note
 
-This repository is a learning/reference project and is not the original proprietary source code from my internship. Any third-party implementation included here must be used only in accordance with its author's license or explicit permission.
